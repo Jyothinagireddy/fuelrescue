@@ -1,0 +1,52 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FuelRescue</title>
+<style>
+body{font:16px/1.5 "Trebuchet MS",sans-serif;background:#10324a;color:#10324a;margin:0;padding:16px}
+main{max-width:460px;margin:auto;background:#fff;border-radius:14px;padding:20px;border-top:14px solid #ffc524}
+h1{margin:0;font-size:2rem}label{display:block;margin-top:12px}
+input,select{width:100%;box-sizing:border-box;padding:10px;font:inherit}input[type=checkbox]{width:auto}
+button{font:inherit;padding:10px 14px;margin:8px 6px 0 0;border:0;border-radius:6px;background:#10324a;color:#fff;cursor:pointer}
+.bunk{border-bottom:2px dashed #ccd;padding:12px 0}#why,#log{background:#fff4cc;padding:10px}
+</style>
+<main>
+<h1>FuelRescue</h1><p>Out of petrol? Don’t push. Ask a nearby bunk.</p>
+<label>Where are you?<input id="place" value="Ring Road flyover"></label>
+<label>Your vehicle<input id="vehicle" placeholder="e.g. Honda Activa"></label>
+<label>Time<select id="when"><option>daytime</option><option>late night</option></select></label>
+<label><input type="checkbox" id="mem" checked> Use Hindsight memory</label>
+<button id="go">Find petrol</button>
+<p id="why" hidden></p><div id="list"></div><p id="log" hidden></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+async function post(url,body){
+  const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  return r.json();
+}
+function say(id,t){$(id).textContent=t;$(id).hidden=false}
+$("go").onclick=async()=>{
+  const q={place:$("place").value,when:$("when").value,memory:$("mem").checked};
+  $("go").disabled=true;say("why","Checking…");$("list").replaceChildren();$("log").hidden=true;
+  try{
+    const d=await post("/api/find",q);
+    if(d.vehicle&&!$("vehicle").value)$("vehicle").value=d.vehicle;
+    say("why",d.reason);
+    for(const b of d.bunks){
+      const el=document.createElement("div");el.className="bunk";
+      el.textContent=`${b.name}: ${b.km} km, delivery ₹${b.fee}`+(d.avoid.includes(b.name)?" (failed before)":"");
+      el.append(document.createElement("br"));
+      for(const [label,ok] of [["Bunk delivered",true],["Bunk failed",false]]){
+        const btn=document.createElement("button");btn.textContent=label;
+        btn.onclick=async()=>{
+          say("log","Saving…");
+          const s=await post("/api/outcome",{...q,vehicle:$("vehicle").value,bunk:b.name,ok});
+          say("log",s.error||"Remembered: "+s.saved);
+        };
+        el.append(btn);
+      }
+      $("list").append(el);
+    }
+  }catch(e){say("why","Could not reach the server. Try again.")}
+  $("go").disabled=false;
+};
+</script>
