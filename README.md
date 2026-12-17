@@ -4,9 +4,10 @@ Roadside petrol requests that learn which bunks actually deliver.
 ## Run
     pip install -r requirements.txt
     export HINDSIGHT_API_KEY=your_key     # from ui.hindsight.vectorize.io
+            export HINDSIGHT_URL=https://api.hindsight.ai
     python app.py                          # open http://127.0.0.1:5000
 Windows PowerShell: `$env:HINDSIGHT_API_KEY="your_key"`
-
+        $env:HINDSIGHT_URL="https://api.hindsight.ai"
 ## How memory is used
 - `retain`: saves each delivery outcome (vehicle, place, time, bunk, result).
 - `reflect`: before ranking, returns the usual vehicle and bunks to avoid.
